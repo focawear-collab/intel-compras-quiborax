@@ -826,5 +826,343 @@ function ncFilter(){
   ncPager.setFiltered(f);
 }
 </script>
+
+<!-- ══════════ CHAT BOT ══════════ -->
+<style>
+/* ── CHAT WIDGET ── */
+#chat-btn{position:fixed;bottom:28px;right:28px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#1a5276,#d4a843);border:none;cursor:pointer;box-shadow:0 4px 20px rgba(212,168,67,.35);display:flex;align-items:center;justify-content:center;font-size:22px;z-index:9999;transition:transform .2s,box-shadow .2s}
+#chat-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(212,168,67,.5)}
+#chat-btn .chat-notif{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#27ae60;border:2px solid #0f1419}
+#chat-panel{position:fixed;bottom:94px;right:28px;width:380px;height:520px;background:#131825;border:1px solid #2a3040;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,.6);display:none;flex-direction:column;z-index:9998;overflow:hidden;animation:fadeSlideUp .25s ease both}
+#chat-panel.open{display:flex}
+.chat-header{padding:14px 18px;background:linear-gradient(90deg,#1a5276,#0f1419);border-bottom:1px solid #2a3040;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-header-logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#1a5276,#d4a843);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;font-family:"DM Mono",monospace}
+.chat-header-info{flex:1}
+.chat-header-title{font-family:"Playfair Display",serif;font-size:13px;color:#e8eaed;font-weight:600}
+.chat-header-sub{font-size:9px;font-family:"DM Mono",monospace;color:#d4a843;letter-spacing:1px;margin-top:1px}
+.chat-close{background:none;border:none;color:#5a6375;cursor:pointer;font-size:18px;padding:2px 4px;border-radius:4px;transition:color .15s}
+.chat-close:hover{color:#e8eaed}
+.chat-messages{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.chat-messages::-webkit-scrollbar{width:3px}
+.chat-messages::-webkit-scrollbar-thumb{background:#2a3040;border-radius:2px}
+.chat-msg{max-width:88%;padding:9px 13px;border-radius:12px;font-family:"DM Sans",sans-serif;font-size:12px;line-height:1.6;animation:fadeSlideUp .2s ease both}
+.chat-msg.user{background:linear-gradient(135deg,#1a3a5c,#1a5276);color:#e8eaed;align-self:flex-end;border-bottom-right-radius:3px}
+.chat-msg.bot{background:linear-gradient(135deg,#1a1f2e,#1e2436);color:#e8eaed;align-self:flex-start;border:1px solid #2a3040;border-bottom-left-radius:3px}
+.chat-msg.bot strong{color:#d4a843}
+.chat-msg.bot em{color:#8b95a5;font-style:normal}
+.chat-msg.thinking{color:#5a6375;font-style:italic}
+.chat-msg.thinking::after{content:"...";animation:dots 1.2s infinite}
+@keyframes dots{0%,100%{content:"..."}33%{content:"."}66%{content:".."}  }
+.chat-key-wrap{padding:12px 14px;border-top:1px solid #2a3040;background:#0f1419;flex-shrink:0}
+.chat-key-label{font-size:9px;font-family:"DM Mono",monospace;color:#5a6375;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.chat-key-row{display:flex;gap:7px}
+.chat-key-input{flex:1;padding:8px 11px;background:#1a1f2e;border:1px solid #2a3040;border-radius:8px;color:#e8eaed;font-family:"DM Mono",monospace;font-size:11px;outline:none;transition:border-color .2s}
+.chat-key-input:focus{border-color:#d4a843}
+.chat-key-btn{padding:8px 14px;background:linear-gradient(135deg,#1a5276,#d4a843);border:none;border-radius:8px;color:#fff;font-family:"DM Mono",monospace;font-size:10px;font-weight:600;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.chat-key-btn:hover{opacity:.85}
+.chat-input-wrap{padding:10px 14px;border-top:1px solid #2a3040;background:#0f1419;display:flex;gap:8px;flex-shrink:0}
+.chat-input{flex:1;padding:9px 13px;background:#1a1f2e;border:1px solid #2a3040;border-radius:10px;color:#e8eaed;font-family:"DM Sans",sans-serif;font-size:12px;outline:none;resize:none;height:38px;transition:border-color .2s;line-height:1.4}
+.chat-input:focus{border-color:#d4a843}
+.chat-input::placeholder{color:#3a4050}
+.chat-send{padding:9px 14px;background:linear-gradient(135deg,#1a5276,#d4a843);border:none;border-radius:10px;color:#fff;cursor:pointer;font-size:14px;transition:opacity .15s;flex-shrink:0}
+.chat-send:hover{opacity:.85}
+.chat-send:disabled{opacity:.3;cursor:default}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.chat-sug{padding:5px 11px;background:rgba(212,168,67,.08);border:1px solid rgba(212,168,67,.2);border-radius:20px;font-family:"DM Sans",sans-serif;font-size:10px;color:#d4a843;cursor:pointer;transition:all .15s;white-space:nowrap}
+.chat-sug:hover{background:rgba(212,168,67,.15);border-color:#d4a843}
+</style>
+
+<!-- Chat button -->
+<button id="chat-btn" onclick="toggleChat()" title="Consultar al Asistente de Compras">
+  <span>💬</span>
+  <div class="chat-notif"></div>
+</button>
+
+<!-- Chat panel -->
+<div id="chat-panel">
+  <div class="chat-header">
+    <div class="chat-header-logo">QB</div>
+    <div class="chat-header-info">
+      <div class="chat-header-title">Asistente de Compras</div>
+      <div class="chat-header-sub">Intel · Compras · 2.250 proveedores</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-suggestions" id="chat-suggestions">
+    <span class="chat-sug" onclick="askSuggestion(this)">¿Cuáles son los proveedores más críticos?</span>
+    <span class="chat-sug" onclick="askSuggestion(this)">¿Qué alertas son más urgentes?</span>
+    <span class="chat-sug" onclick="askSuggestion(this)">¿Cómo está la concentración de gasto?</span>
+    <span class="chat-sug" onclick="askSuggestion(this)">¿Qué proveedores están inactivos?</span>
+  </div>
+  <div class="chat-key-wrap" id="chat-key-wrap">
+    <div class="chat-key-label">API Key de Anthropic — solo esta sesión</div>
+    <div class="chat-key-row">
+      <input class="chat-key-input" id="chat-api-key" type="password" placeholder="sk-ant-..." onkeydown="if(event.key==='Enter')saveKey()"/>
+      <button class="chat-key-btn" onclick="saveKey()">Conectar</button>
+    </div>
+  </div>
+  <div class="chat-input-wrap" id="chat-input-wrap" style="display:none">
+    <textarea class="chat-input" id="chat-input" placeholder="Preguntá sobre proveedores, alertas, gastos..." rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+      oninput="this.style.height='38px';this.style.height=Math.min(this.scrollHeight,90)+'px'"></textarea>
+    <button class="chat-send" id="chat-send-btn" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+// ── CHAT STATE ──
+let chatApiKey = sessionStorage.getItem('qb_chat_key') || '';
+let chatHistory = [];
+let chatBusy = false;
+
+function toggleChat(){
+  const panel = document.getElementById('chat-panel');
+  panel.classList.toggle('open');
+  if(panel.classList.contains('open')){
+    document.querySelector('#chat-btn .chat-notif').style.display='none';
+    if(chatApiKey) showInputMode();
+    if(!document.getElementById('chat-messages').children.length) addBotMsg(
+      '¡Hola! Soy el Asistente de Compras de Quiborax. Puedo responder preguntas sobre los **2.250 proveedores**, alertas de desvío, inactivos, concentración de gasto y más.
+
+' +
+      (chatApiKey ? 'Tengo la API key configurada. ¿Qué querés consultar?' : 'Para empezar, ingresá tu API key de Anthropic.')
+    );
+    setTimeout(()=>document.getElementById('chat-input')?.focus(),100);
+  }
+}
+
+function saveKey(){
+  const k = document.getElementById('chat-api-key').value.trim();
+  if(!k.startsWith('sk-ant-') && !k.startsWith('sk-')){
+    alert('La key debe empezar con sk-ant-'); return;
+  }
+  chatApiKey = k;
+  sessionStorage.setItem('qb_chat_key', k);
+  showInputMode();
+  addBotMsg('✅ Conectado. ¿Qué querés saber sobre la cartera de proveedores?');
+}
+
+function showInputMode(){
+  document.getElementById('chat-key-wrap').style.display='none';
+  document.getElementById('chat-input-wrap').style.display='flex';
+}
+
+function addUserMsg(txt){
+  const el = document.createElement('div');
+  el.className='chat-msg user';
+  el.textContent=txt;
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+  document.getElementById('chat-suggestions').style.display='none';
+  return el;
+}
+
+function addBotMsg(txt){
+  const el = document.createElement('div');
+  el.className='chat-msg bot';
+  el.innerHTML = txt
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/
+/g,'<br>');
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+  return el;
+}
+
+function addThinkingMsg(){
+  const el = document.createElement('div');
+  el.className='chat-msg bot thinking';
+  el.textContent='Analizando datos';
+  document.getElementById('chat-messages').appendChild(el);
+  scrollChat();
+  return el;
+}
+
+function scrollChat(){
+  const m=document.getElementById('chat-messages');
+  m.scrollTop=m.scrollHeight;
+}
+
+function askSuggestion(el){
+  document.getElementById('chat-suggestions').style.display='none';
+  if(!chatApiKey){
+    addBotMsg('Primero ingresá tu API key de Anthropic para poder responder.');
+    return;
+  }
+  processQuery(el.textContent);
+}
+
+function sendChat(){
+  if(chatBusy) return;
+  const inp=document.getElementById('chat-input');
+  const q=inp.value.trim();
+  if(!q) return;
+  inp.value=''; inp.style.height='38px';
+  processQuery(q);
+}
+
+// ── SMART CONTEXT EXTRACTION ──
+function buildContext(question){
+  const q = question.toLowerCase();
+  const ctx = [];
+
+  // Stats summary always included
+  ctx.push(`RESUMEN EJECUTIVO:
+- Período: Enero 2021 → Marzo 2026 (62 meses)
+- Total proveedores únicos: 2.250
+- Total transacciones válidas: 86.859
+- Gasto histórico acumulado: $426,2B CLP
+- Gasto Marzo 2026: $3.605M CLP
+- Activos en Marzo 2026: 259 proveedores
+- Alertas sobre promedio (>+20%): 81 proveedores
+- Alertas bajo promedio (<-20%): 173 proveedores
+- Inactivos estratégicos/recurrentes: 150 proveedores
+- Proveedores nuevos en Marzo 2026: 5
+- Clasificación: Estratégico>12m | Recurrente 7-12m | Regular 3-6m | Esporádico 1-3m`);
+
+  // Concentration data
+  if(q.match(/concent|top.?1[05]|pareto|riesgo|mayor.?gast|80.?20|ranking/)){
+    const rows = DATA.conc.slice(0,15).map(r=>`${r[0]}. ${r[1]}: $${(r[2]/1e9).toFixed(2)}B (${r[3].toFixed(1)}% | acum ${r[4].toFixed(1)}%)`).join('
+');
+    ctx.push(`CONCENTRACIÓN TOP 15:
+${rows}`);
+  }
+
+  // Inactive providers
+  if(q.match(/inactiv|sin.?activ|sin.?factura|no.?factur|abandon|dej|parad/)){
+    const rows = DATA.inact.slice(0,20).map(r=>`${r[1]} | Clasif:${r[2]} | Últ.mes:${r[3]} | Prom6M:$${(r[4]/1e6).toFixed(1)}M | ${r[6]}m sin fact | Urgencia:${r[9]}`).join('
+');
+    ctx.push(`INACTIVOS (top 20 por volumen):
+${rows}`);
+  }
+
+  // Alerts over average
+  if(q.match(/sobre.?promedio|alerta|desví|aument|subi|excede|super|disparo|+\d+%|sospech/)){
+    const rows = DATA.sobre.slice(0,20).map(r=>`${r[1]}: Gasto Mar=$${(r[2]/1e6).toFixed(1)}M | Prom=$${(r[3]/1e6).toFixed(1)}M | Var=${r[4].toFixed(0)}% | ${r[5]}m hist`).join('
+');
+    ctx.push(`ALERTAS SOBRE PROMEDIO (top 20):
+${rows}`);
+  }
+
+  // Alerts under average
+  if(q.match(/bajo.?promedio|cay|reduj|baj|disminuy|menos.?factur|inactiv|sustitu/)){
+    const rows = DATA.bajo.slice(0,20).map(r=>`${r[1]}: Gasto Mar=$${(r[2]/1e6).toFixed(1)}M | Prom=$${(r[3]/1e6).toFixed(1)}M | Var=${r[4].toFixed(0)}% | ${r[5]}m hist`).join('
+');
+    ctx.push(`ALERTAS BAJO PROMEDIO (top 20):
+${rows}`);
+  }
+
+  // Recurring providers
+  if(q.match(/recurrente|7.?a.?12|7-12|segment/)){
+    const rows = DATA.rec.slice(0,15).map(r=>`${r[1]}: $${(r[5]/1e9).toFixed(2)}B hist | ${r[7]}m | Estado:${r[11]}`).join('
+');
+    ctx.push(`PROVEEDORES RECURRENTES (top 15):
+${rows}`);
+  }
+
+  // New providers
+  if(q.match(/nuevo|primer.?compra|ingres|debut/)){
+    const rows = DATA.nuevos.map(r=>`${r[1]}: $${(r[2]/1e6).toFixed(1)}M | ${r[3]} facturas`).join('
+');
+    ctx.push(`PROVEEDORES NUEVOS EN MARZO 2026:
+${rows}`);
+  }
+
+  // Specific provider search
+  const fmSearch = q.replace(/[¿?¡!]/g,'').split(/\s+/).filter(w=>w.length>4);
+  const found = DATA.fm.filter(r=> fmSearch.some(w=>r[1].toLowerCase().includes(w)));
+  if(found.length > 0 && found.length <= 10){
+    const rows = found.map(r=>`${r[1]}: $${(r[5]/1e9).toFixed(2)}B hist | Ticket:$${(r[6]/1e6).toFixed(1)}M | PromMens:$${(r[7]/1e6).toFixed(1)}M | ${r[9]}m activos | Clasif:${r[10]} | ${r[11]}`).join('
+');
+    ctx.push(`PROVEEDORES ENCONTRADOS EN FICHA MAESTRA:
+${rows}`);
+  }
+
+  // If no specific context matched, add top 20 ficha maestra
+  if(ctx.length === 1){
+    const rows = DATA.fm.slice(0,20).map(r=>`${r[0]}. ${r[1]}: $${(r[5]/1e9).toFixed(2)}B | ${r[9]}m | ${r[10]} | ${r[11]}`).join('
+');
+    ctx.push(`TOP 20 PROVEEDORES (FICHA MAESTRA):
+${rows}`);
+  }
+
+  return ctx.join('
+
+');
+}
+
+// ── API CALL ──
+async function processQuery(question){
+  if(chatBusy) return;
+  chatBusy = true;
+  document.getElementById('chat-send-btn').disabled = true;
+
+  addUserMsg(question);
+  const thinking = addThinkingMsg();
+
+  const context = buildContext(question);
+  const systemPrompt = `Eres el Asistente de Inteligencia de Compras de Quiborax S.A., empresa minera chilena.
+Analizás el Libro de Compras histórico (Enero 2021 – Marzo 2026) con 2.250 proveedores y $426,2B CLP en gasto acumulado.
+Respondés en español, de forma concisa y ejecutiva. Usás datos exactos del contexto.
+Cuando mencionés montos usás el formato chileno ($1,3B CLP, $728M CLP, $133K CLP).
+Si la pregunta es sobre un proveedor específico, buscás en los datos y respondés con los valores exactos.
+No inventás datos que no estén en el contexto.
+Formato: respuestas breves de 3-6 líneas máximo, con **negrita** para valores clave.
+
+DATOS DEL DASHBOARD:
+${context}`;
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'x-api-key': chatApiKey,
+        'anthropic-version':'2023-06-01',
+        'content-type':'application/json',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model:'claude-haiku-4-5-20251001',
+        max_tokens:600,
+        system: systemPrompt,
+        messages:[...chatHistory, {role:'user',content:question}]
+      })
+    });
+
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Sin respuesta.';
+
+    chatHistory.push({role:'user',content:question});
+    chatHistory.push({role:'assistant',content:reply});
+    if(chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+
+    thinking.remove();
+    addBotMsg(reply);
+
+  } catch(e){
+    thinking.remove();
+    if(e.message.includes('401') || e.message.includes('auth')){
+      addBotMsg('❌ API key inválida. Reiniciá y revisá la key en anthropic.com');
+      chatApiKey=''; sessionStorage.removeItem('qb_chat_key');
+      document.getElementById('chat-key-wrap').style.display='block';
+      document.getElementById('chat-input-wrap').style.display='none';
+    } else {
+      addBotMsg(`❌ Error: ${e.message}. Intentá de nuevo.`);
+    }
+  }
+
+  chatBusy=false;
+  document.getElementById('chat-send-btn').disabled=false;
+  document.getElementById('chat-input')?.focus();
+}
+</script>
+
 </body>
 </html>
